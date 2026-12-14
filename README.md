@@ -2,7 +2,7 @@
 
 Aplicativo Streamlit em português para explorar pedidos e gerenciar as cinco tabelas de vendas restauradas no esquema `public` do PostgreSQL.
 
-## Executar no Arch Linux
+## Executar no linux
 
 Com Python e pip instalados, abra o terminal na pasta do projeto e rode:
 
