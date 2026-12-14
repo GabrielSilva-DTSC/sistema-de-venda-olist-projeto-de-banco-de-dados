@@ -1,8 +1,9 @@
 """Acesso ao esquema public extraído do backup Olist."""
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import datetime
 import math
 import re
+from tempfile import NamedTemporaryFile
 
 import psycopg
 from psycopg import sql
@@ -32,11 +33,26 @@ PAGINA = 25
 
 @contextmanager
 def conectar(config, escrita=False):
-    campos = ("host", "port", "dbname", "user", "password", "sslrootcert")
+    campos = ("host", "port", "dbname", "user", "password")
     if not all(config.get(c) for c in campos):
-        raise ValueError("Configure host, port, dbname, user, password e sslrootcert.")
-    with psycopg.connect(**{c: config[c] for c in campos}, sslmode="verify-full",
-                         connect_timeout=8, row_factory=dict_row) as conn:
+        raise ValueError("Configure host, port, dbname, user e password.")
+    pem = config.get("sslrootcert_pem")
+    certificado = config.get("sslrootcert")
+    if not (pem or certificado):
+        raise ValueError("Configure o certificado CA em sslrootcert ou sslrootcert_pem.")
+
+    with ExitStack() as recursos:
+        if pem:
+            if "-----BEGIN CERTIFICATE-----" not in pem or "-----END CERTIFICATE-----" not in pem:
+                raise ValueError("sslrootcert_pem precisa conter o certificado CA em formato PEM.")
+            arquivo = recursos.enter_context(NamedTemporaryFile(mode="w", encoding="ascii"))
+            arquivo.write(pem)
+            arquivo.flush()
+            certificado = arquivo.name
+        conn = recursos.enter_context(psycopg.connect(
+            **{c: config[c] for c in campos}, sslrootcert=certificado, sslmode="verify-full",
+            connect_timeout=8, row_factory=dict_row,
+        ))
         conn.read_only = not escrita
         conn.execute("SET LOCAL statement_timeout = '12s'")
         conn.execute("SET LOCAL lock_timeout = '4s'")

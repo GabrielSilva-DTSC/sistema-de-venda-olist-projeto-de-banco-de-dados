@@ -30,3 +30,9 @@ Acesse `http://127.0.0.1:8501`. Abra **Esquema** para conferir as colunas e rest
 - Inspeção de colunas e restrições do esquema `public` em leitura.
 
 [Guia de estudo e operação](docs/guia.md)
+
+## Deploy privado no Streamlit Community Cloud
+
+Conecte a conta GitHub ao [Streamlit Community Cloud](https://share.streamlit.io/) com acesso a repositórios privados. Em **Create app**, selecione este repositório, a branch `main` e o arquivo `app.py`. Mantenha a opção **Only specific people can view this app** em **Sharing**.
+
+Em **Advanced settings → Secrets**, cole a configuração TOML de `.streamlit/secrets.example.toml` preenchida com a conta de leitura. Substitua a linha `sslrootcert` por `sslrootcert_pem = """`, cole o conteúdo do certificado CA em PEM a partir da próxima linha e feche com `"""` em outra linha. O certificado fica disponível para a verificação TLS mesmo sem um arquivo no servidor. Comece em modo consulta e confira **Esquema** e **Visão geral**. [Segredos no Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)
